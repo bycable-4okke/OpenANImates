@@ -24,18 +24,15 @@
 <a href="#документация">Документация</a>
 </p>
 
-<!-- СЛОТ ПОД GIF-ДЕМКУ: положи запись в docs/assets/demo.gif и раскомментируй блок ниже -->
-<!--
-<p>
-  <img src="docs/assets/demo.gif" alt="OpenANImates Demo" width="760">
-</p>
--->
-
 </div>
 
 ---
 
 **OpenANImates** — локальный 3D AI-компаньон на Rust с прозрачным desktop-клиентом поверх окон, интерактивным CLI, Telegram-шлюзом и Android-клиентом. Подключай свои VRM/GLB-аватары и любые локальные или облачные LLM — компаньон двигается, говорит, помнит контекст и выполняет действия через изолированные MCP-инструменты.
+
+<p align="center">
+  <img src="docs/assets/demo.webp" alt="OpenANImates Demo" width="800">
+</p>
 
 ## Возможности
 

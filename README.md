@@ -24,18 +24,15 @@
 <a href="#documentation">Documentation</a>
 </p>
 
-<!-- DEMO GIF SLOT: drop your recording at docs/assets/demo.gif and uncomment below -->
-<!--
-<p>
-  <img src="docs/assets/demo.gif" alt="OpenANImates Demo" width="760">
-</p>
--->
-
 </div>
 
 ---
 
 **OpenANImates** is a local-first Rust 3D companion engine with a transparent click-through desktop client, an interactive CLI, a Telegram gateway, and an Android client. Bring your own VRM/GLB avatars, choose any local or cloud LLM, and let your companion move, speak, remember, and act through scoped MCP tools.
+
+<p align="center">
+  <img src="docs/assets/demo.webp" alt="OpenANImates Demo" width="800">
+</p>
 
 ## Highlights
 
