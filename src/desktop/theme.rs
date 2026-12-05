@@ -777,10 +777,10 @@ pub(super) fn search_result_row(
 }
 
 /// Dedicated compact EN / RU language switcher pinned in the Settings sidebar.
-pub(super) fn language_switcher(ui: &mut egui::Ui, lang: &mut crate::profile::UiLanguage) -> bool {
+pub(super) fn language_switcher(ui: &mut egui::Ui, lang: &mut crate::profile::UiLanguage) -> (bool, egui::Rect) {
     let p = palette();
     let mut changed = false;
-    ui.horizontal(|ui| {
+    let row = ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.;
         ui.add_space(4.);
         ui.label(egui::RichText::new(tr("Язык")).size(12.).color(p.muted));
@@ -829,7 +829,7 @@ pub(super) fn language_switcher(ui: &mut egui::Ui, lang: &mut crate::profile::Ui
             }
         });
     });
-    changed
+    (changed, row.response.rect)
 }
 
 /// Compact 2x3 theme preset selector with live 3-swatch preview cards.

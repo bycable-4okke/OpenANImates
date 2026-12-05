@@ -736,6 +736,10 @@ struct App {
     /// `(window_origin, global_cursor_origin)` captured when a title-bar drag on an in-app panel
     /// starts moving the whole OS window.
     panel_drag: Option<(Pos2, Pos2)>,
+    /// Pointer press point inside the panel title strip on backends with no root-cursor query
+    /// (Wayland, macOS). The compositor drag only starts once the pointer actually moved, so a
+    /// plain click in the strip never hands pointer control to the compositor.
+    panel_press: Option<Pos2>,
     /// Timestamp when native Wayland `ViewportCommand::StartDrag` was issued; Wayland consumes
     /// `wl_pointer::button(released)` and signals drag end via `wl_pointer::enter` (`PointerMoved`).
     wayland_drag_started: Option<Instant>,
@@ -880,6 +884,7 @@ impl Default for App {
             torso_drag_last: None,
             drag_win_origin: None,
             panel_drag: None,
+            panel_press: None,
             wayland_drag_started: None,
             grab_offset: Vec3::ZERO,
             grab_origin: Vec3::ZERO,
@@ -2653,6 +2658,9 @@ impl App {
         let opened_id = egui::Id::new("settings opened");
         if !self.settings {
             ctx.data_mut(|d| d.remove::<f64>(opened_id));
+            // Drag state must never survive the panel closing mid-drag.
+            self.panel_drag = None;
+            self.panel_press = None;
             return;
         }
         let now = ctx.input(|i| i.time);
@@ -2705,9 +2713,22 @@ impl App {
                 }
             }
         }
+        // On Linux/Wayland the transparent window is a fullscreen overlay and the settings panel
+        // floats inside it: dragging its title bar must move the egui area, never the OS window,
+        // or the whole overlay slides off the output and ledge snapping breaks.
+        let monitor = ctx.input(|i| i.viewport().monitor_size);
+        let covers_monitor = match monitor {
+            Some(m) => screen.width() + 4. >= m.x && screen.height() + 4. >= m.y,
+            // Wayland does not always report the monitor size; the overlay is fullscreen there.
+            None => cfg!(target_os = "linux"),
+        };
+        let move_os_window = self.window_mode != WindowMode::Transparent || !covers_monitor;
+        // Interactive widgets inside the title strip (EN/RU switcher, search box) keep their own
+        // clicks: the OS-window drag never starts under them.
+        let mut drag_blockers: Vec<egui::Rect> = Vec::new();
         let shown = egui::Area::new("companion settings".into())
             .order(egui::Order::Foreground)
-            .movable(false)
+            .movable(!move_os_window)
             .default_pos(default_pos)
             .constrain_to(screen)
             .show(ctx, |ui| theme::settings_window().show(ui, |ui| {
@@ -4193,6 +4214,7 @@ impl App {
                                 });
                                 ui.add_space(6.);
                                 let search_resp = theme::search_field(ui, &mut self.settings_search, "Поиск настроек…");
+                                drag_blockers.push(search_resp.rect);
                                 ui.add_space(4.);
                                 theme::rule(ui);
                                 ui.add_space(4.);
@@ -4256,7 +4278,9 @@ impl App {
                                 ui.add_space(4.);
                                 theme::rule(ui);
                                 ui.add_space(4.);
-                                if theme::language_switcher(ui, &mut self.ui_language) {
+                                let (lang_changed, lang_rect) = theme::language_switcher(ui, &mut self.ui_language);
+                                drag_blockers.push(lang_rect);
+                                if lang_changed {
                                     i18n::set_language(self.ui_language);
                                     ctx.request_repaint();
                                 }
@@ -4295,12 +4319,15 @@ impl App {
                         .inner_margin(egui::Margin::symmetric(14, 12))
                         .show(ui, |ui| {
                             ui.vertical(|ui| {
-                                if theme::language_switcher(ui, &mut self.ui_language) {
+                                let (lang_changed, lang_rect) = theme::language_switcher(ui, &mut self.ui_language);
+                                drag_blockers.push(lang_rect);
+                                if lang_changed {
                                     i18n::set_language(self.ui_language);
                                     ctx.request_repaint();
                                 }
                                 ui.add_space(4.);
                                 let search_resp = theme::search_field(ui, &mut self.settings_search, "Поиск настроек…");
+                                drag_blockers.push(search_resp.rect);
                                 ui.add_space(4.);
                                 if searching {
                                     let matches: Vec<&SettingsSearchEntry> = SETTINGS_SEARCH
@@ -4356,39 +4383,62 @@ impl App {
                 }
             }));
         // The panel is clamped to this viewport, so dragging it only slides a few centimetres
-        // inside the window. A drag on its title bar therefore moves the whole OS window.
-        let header = Rect::from_min_size(
-            shown.response.rect.min,
-            egui::vec2(
-                (shown.response.rect.width() - PANEL_DRAG_CLOSE_GUARD).max(24.),
-                PANEL_DRAG_STRIP_H,
-            ),
-        );
-        let primary_down = ctx.input(|i| i.pointer.primary_down());
-        let on_header = ctx
-            .input(|i| i.pointer.interact_pos())
-            .is_some_and(|p| header.contains(p));
+        // inside the window. A drag on its title bar therefore moves the whole OS window — but
+        // only when the panel really sits inside a small window. In a fullscreen transparent
+        // overlay the OS window *is* the screen, so the egui area moves instead (see `movable`
+        // above) and this path stays off.
+        if move_os_window {
+            let header = Rect::from_min_size(
+                shown.response.rect.min,
+                egui::vec2(
+                    (shown.response.rect.width() - PANEL_DRAG_CLOSE_GUARD).max(24.),
+                    PANEL_DRAG_STRIP_H,
+                ),
+            );
+            let pointer = ctx.input(|i| i.pointer.interact_pos());
+            let primary_down = ctx.input(|i| i.pointer.primary_down());
+            let over_control = pointer.is_some_and(|p| {
+                drag_blockers.iter().any(|r| r.expand(2.).contains(p))
+            });
+            let on_header = pointer.is_some_and(|p| header.contains(p)) && !over_control;
 
-        if !primary_down {
-            self.panel_drag = None;
-        } else if self.panel_drag.is_none()
-            && on_header
-            && !editing
-            && ctx.input(|i| i.pointer.primary_pressed())
-        {
-            match (
-                ctx.input(|i| i.viewport().outer_rect),
-                self.global_cursor(ctx),
-            ) {
-                // Root-cursor move: sampled in virtual-desktop coordinates, so the window crosses
-                // monitors 1:1 without feeding its own motion back into the sample.
-                (Some(outer), Some(origin)) => self.panel_drag = Some((outer.min, origin)),
-                // No root-cursor backend (Wayland, macOS): hand the move to the compositor.
-                _ => ctx.send_viewport_cmd(ViewportCommand::StartDrag),
+            if !primary_down {
+                self.panel_drag = None;
+                self.panel_press = None;
+            } else if self.panel_drag.is_none()
+                && self.panel_press.is_none()
+                && on_header
+                && !editing
+                && ctx.input(|i| i.pointer.primary_pressed())
+            {
+                match (
+                    ctx.input(|i| i.viewport().outer_rect),
+                    self.global_cursor(ctx),
+                ) {
+                    // Root-cursor move: sampled in virtual-desktop coordinates, so the window crosses
+                    // monitors 1:1 without feeding its own motion back into the sample.
+                    (Some(outer), Some(origin)) => self.panel_drag = Some((outer.min, origin)),
+                    // No root-cursor backend (Wayland, macOS): arm the drag and let the pointer move
+                    // first, so a plain click in the strip is never swallowed by the compositor.
+                    _ => self.panel_press = pointer,
+                }
+            } else if let (Some(press), Some(p), None) =
+                (self.panel_press, pointer, self.wayland_drag_started)
+            {
+                if press.distance(p) >= 4. {
+                    self.wayland_drag_started = Some(Instant::now());
+                    ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+                    ctx.request_repaint();
+                }
+            } else if let (Some((origin, start)), Some(cursor)) =
+                (self.panel_drag, self.global_cursor(ctx))
+            {
+                ctx.send_viewport_cmd(ViewportCommand::OuterPosition(origin + (cursor - start)));
+                ctx.request_repaint();
             }
-        } else if let (Some((origin, start)), Some(cursor)) = (self.panel_drag, self.global_cursor(ctx)) {
-            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(origin + (cursor - start)));
-            ctx.request_repaint();
+        } else {
+            self.panel_drag = None;
+            self.panel_press = None;
         }
         if let Some(choice) = avatar_choice {
             match self.select_avatar(ctx, choice) {
