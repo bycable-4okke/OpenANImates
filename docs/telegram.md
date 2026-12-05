@@ -6,7 +6,7 @@
 
 ```sh
 export OPENANIMATES_TELEGRAM_TOKEN="<bot-token>"
-export OPENANIMATES_TELEGRAM_ALLOWED="123456789,987654321"
+export OPENANIMATES_TELEGRAM_ALLOWED="<your-telegram-user-id>"
 export OPENANIMATES_TELEGRAM_STATE="/path/to/private-directory/telegram-state.json"
 
 # Optional HTTP provider override (new profiles default to DSH):

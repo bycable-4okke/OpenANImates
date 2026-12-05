@@ -71,7 +71,7 @@ Registered automatically for ordinary turns on desktop, CLI, and Telegram:
 Personal notes are **off by default**. Enable them in **Настройки → Личная память** and point desktop and Telegram profiles at the same private folder to share memory across channels:
 
 ```json
-{"memory":{"enabled":true,"desktop":true,"telegram_ids":[17],"repo":"/absolute/private/companion-notes"}}
+{"memory":{"enabled":true,"desktop":true,"telegram_ids":[],"repo":"/absolute/private/companion-notes"}}
 ```
 
 Explicit commands work with any harness:
