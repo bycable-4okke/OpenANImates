@@ -195,6 +195,10 @@ const GROUP_ICONS: [icons::Icon; 11] = [
 ];
 
 const MENU_WIDTH: f32 = 220.;
+/// Draggable strip at the top of an in-app panel (title row plus frame padding).
+const PANEL_DRAG_STRIP_H: f32 = 46.;
+/// Width kept out of the strip at the panel's right edge so the close button stays clickable.
+const PANEL_DRAG_CLOSE_GUARD: f32 = 52.;
 const MENU_GAP: f32 = 6.;
 const MENU_PADDING: f32 = 7.;
 /// The title over a list of choices.
@@ -729,6 +733,9 @@ struct App {
     torso_drag_last: Option<Pos2>,
     /// `(window_origin, global_cursor_origin)` captured at drag start for 1:1 compositor window moves.
     drag_win_origin: Option<(Pos2, Pos2)>,
+    /// `(window_origin, global_cursor_origin)` captured when a title-bar drag on an in-app panel
+    /// starts moving the whole OS window.
+    panel_drag: Option<(Pos2, Pos2)>,
     /// Timestamp when native Wayland `ViewportCommand::StartDrag` was issued; Wayland consumes
     /// `wl_pointer::button(released)` and signals drag end via `wl_pointer::enter` (`PointerMoved`).
     wayland_drag_started: Option<Instant>,
@@ -872,6 +879,7 @@ impl Default for App {
             stage_offset: egui::Vec2::ZERO,
             torso_drag_last: None,
             drag_win_origin: None,
+            panel_drag: None,
             wayland_drag_started: None,
             grab_offset: Vec3::ZERO,
             grab_origin: Vec3::ZERO,
@@ -2627,6 +2635,20 @@ impl App {
         }
     }
 
+    /// Root/virtual-desktop cursor position in points, independent of where this window sits, so a
+    /// 1:1 window drag never feeds back on itself.
+    fn global_cursor(&self, ctx: &egui::Context) -> Option<Pos2> {
+        #[cfg(feature = "desktop")]
+        {
+            self.input_native.global_cursor_root(ctx.pixels_per_point())
+        }
+        #[cfg(not(feature = "desktop"))]
+        {
+            let _ = ctx;
+            None
+        }
+    }
+
     fn settings_ui(&mut self, ctx: &egui::Context) {
         let opened_id = egui::Id::new("settings opened");
         if !self.settings {
@@ -2685,7 +2707,7 @@ impl App {
         }
         let shown = egui::Area::new("companion settings".into())
             .order(egui::Order::Foreground)
-            .movable(true)
+            .movable(false)
             .default_pos(default_pos)
             .constrain_to(screen)
             .show(ctx, |ui| theme::settings_window().show(ui, |ui| {
@@ -4333,6 +4355,41 @@ impl App {
                         });
                 }
             }));
+        // The panel is clamped to this viewport, so dragging it only slides a few centimetres
+        // inside the window. A drag on its title bar therefore moves the whole OS window.
+        let header = Rect::from_min_size(
+            shown.response.rect.min,
+            egui::vec2(
+                (shown.response.rect.width() - PANEL_DRAG_CLOSE_GUARD).max(24.),
+                PANEL_DRAG_STRIP_H,
+            ),
+        );
+        let primary_down = ctx.input(|i| i.pointer.primary_down());
+        let on_header = ctx
+            .input(|i| i.pointer.interact_pos())
+            .is_some_and(|p| header.contains(p));
+
+        if !primary_down {
+            self.panel_drag = None;
+        } else if self.panel_drag.is_none()
+            && on_header
+            && !editing
+            && ctx.input(|i| i.pointer.primary_pressed())
+        {
+            match (
+                ctx.input(|i| i.viewport().outer_rect),
+                self.global_cursor(ctx),
+            ) {
+                // Root-cursor move: sampled in virtual-desktop coordinates, so the window crosses
+                // monitors 1:1 without feeding its own motion back into the sample.
+                (Some(outer), Some(origin)) => self.panel_drag = Some((outer.min, origin)),
+                // No root-cursor backend (Wayland, macOS): hand the move to the compositor.
+                _ => ctx.send_viewport_cmd(ViewportCommand::StartDrag),
+            }
+        } else if let (Some((origin, start)), Some(cursor)) = (self.panel_drag, self.global_cursor(ctx)) {
+            ctx.send_viewport_cmd(ViewportCommand::OuterPosition(origin + (cursor - start)));
+            ctx.request_repaint();
+        }
         if let Some(choice) = avatar_choice {
             match self.select_avatar(ctx, choice) {
                 Ok(()) => { self.settings_page = Avatar; self.notice.clear(); }
