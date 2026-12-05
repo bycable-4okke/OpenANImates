@@ -440,7 +440,7 @@ impl Peer {
         if !cfg.system_instructions.trim().is_empty() {
             blocks.insert(
                 0,
-                json!({"type":"text","text":format!("Системные инструкции пользователя:\n{}", cfg.system_instructions.trim())}),
+                json!({"type":"text","text":format!("User system instructions:\n{}", cfg.system_instructions.trim())}),
             );
         }
         if let Some(bridge) = memory {

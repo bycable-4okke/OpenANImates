@@ -48,6 +48,7 @@ pub use rig::inspect_model;
 mod material;
 mod models;
 mod surface_gl;
+mod i18n;
 mod theme;
 mod icons;
 #[path = "emotions.rs"]
@@ -402,11 +403,194 @@ impl SettingsPage {
     }
 }
 
+struct SettingsSearchEntry {
+    title: &'static str,
+    section: &'static str,
+    keywords: &'static str,
+    page: SettingsPage,
+    scene: Option<SceneSubtab>,
+    engine: Option<EngineSubtab>,
+    harness: Option<HarnessSubtab>,
+}
+
+impl SettingsSearchEntry {
+    fn matches(&self, words: &[String]) -> bool {
+        if words.is_empty() {
+            return true;
+        }
+        let hay = format!(
+            "{} {} {} {} {}",
+            self.title,
+            i18n::tr(self.title),
+            self.section,
+            i18n::tr(self.section),
+            self.keywords,
+        )
+        .to_lowercase();
+        words.iter().all(|w| hay.contains(w.as_str()))
+    }
+}
+
+const SETTINGS_SEARCH: &[SettingsSearchEntry] = &[
+    SettingsSearchEntry {
+        title: "Оформление",
+        section: "Окно и сцена",
+        keywords: "theme appearance color dark light graphite obsidian nord paper sand тема цвет оформление светлая темная",
+        page: SettingsPage::Scene,
+        scene: Some(SceneSubtab::General),
+        engine: None,
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Режим окна",
+        section: "Окно и сцена",
+        keywords: "window mode transparent framed overlay zoom scale ledge snap dock hotbar окно прозрачный рамка масштаб посадка док хотбар",
+        page: SettingsPage::Scene,
+        scene: Some(SceneSubtab::General),
+        engine: None,
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Поведение",
+        section: "Окно и сцена",
+        keywords: "behavior follow cursor gaze eyes поведение курсор взгляд глаза следить",
+        page: SettingsPage::Scene,
+        scene: Some(SceneSubtab::General),
+        engine: None,
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Портрет",
+        section: "Окно и сцена",
+        keywords: "portrait frame background image wallpaper camera yaw pitch offset corner размер рамка портрет фон картинка камера угол",
+        page: SettingsPage::Scene,
+        scene: Some(SceneSubtab::Portrait),
+        engine: None,
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Физика",
+        section: "Опции движка",
+        keywords: "physics cloth skirt hair breasts ears tails gravity stiffness damping cursor turbulence stockings tear физика ткань юбка волосы грудь уши хвост гравитация чулки",
+        page: SettingsPage::Engine,
+        scene: None,
+        engine: Some(EngineSubtab::Physics),
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Настройка тела",
+        section: "Опции движка",
+        keywords: "body sliders proportions shape waist hips bust height тело слайдеры пропорции фигура",
+        page: SettingsPage::Engine,
+        scene: None,
+        engine: Some(EngineSubtab::Body),
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Освещение",
+        section: "Опции движка",
+        keywords: "lighting shader preset cel rim shadow azimuth elevation intensity ambient wall shadow освещение шейдер тени свет азимут",
+        page: SettingsPage::Engine,
+        scene: None,
+        engine: Some(EngineSubtab::Lighting),
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Прочее",
+        section: "Опции движка",
+        keywords: "misc censor bars debug прочее цензура полоски",
+        page: SettingsPage::Engine,
+        scene: None,
+        engine: Some(EngineSubtab::Misc),
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Персонаж",
+        section: "Персонаж",
+        keywords: "avatar character model vrm glb fbx blend package outfit wardrobe hair color style convert openani персонаж аватар модель пакет наряд гардероб прическа цвет волос конвертация",
+        page: SettingsPage::Avatar,
+        scene: None,
+        engine: None,
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Диалог",
+        section: "Диалог",
+        keywords: "dialog chat streaming hotkey alt ptt push to talk history диалог чат стриминг клавиша история",
+        page: SettingsPage::Dialog,
+        scene: None,
+        engine: None,
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Плагины",
+        section: "Харнесс",
+        keywords: "plugins companion memory wiki touch launcher desktop control плагины память вики касания запуск приложений",
+        page: SettingsPage::Harness,
+        scene: None,
+        engine: None,
+        harness: Some(HarnessSubtab::Plugins),
+    },
+    SettingsSearchEntry {
+        title: "Инструменты",
+        section: "Харнесс",
+        keywords: "tools mcp system instructions prompt dsh инструменты системные инструкции промпт",
+        page: SettingsPage::Harness,
+        scene: None,
+        engine: None,
+        harness: Some(HarnessSubtab::Tools),
+    },
+    SettingsSearchEntry {
+        title: "Провайдер",
+        section: "Харнесс",
+        keywords: "provider llm model api key endpoint openai anthropic deepseek ollama openrouter dsh http провайдер модель ключ апи эндпоинт",
+        page: SettingsPage::Harness,
+        scene: None,
+        engine: None,
+        harness: Some(HarnessSubtab::Providers),
+    },
+    SettingsSearchEntry {
+        title: "Среда",
+        section: "Харнесс",
+        keywords: "runtime openani-1 openani motion generator auto start python server среда автозапуск генератор движений жесты",
+        page: SettingsPage::Harness,
+        scene: None,
+        engine: None,
+        harness: Some(HarnessSubtab::Runtime),
+    },
+    SettingsSearchEntry {
+        title: "Telegram",
+        section: "Харнесс",
+        keywords: "telegram bot gateway token chat id allowed телеграм бот шлюз токен",
+        page: SettingsPage::Harness,
+        scene: None,
+        engine: None,
+        harness: Some(HarnessSubtab::Telegram),
+    },
+    SettingsSearchEntry {
+        title: "Голос и микрофон",
+        section: "Голос",
+        keywords: "voice speech tts stt whisper microphone audio lip sync ptt vad голос речь микрофон озвучка распознавание губы",
+        page: SettingsPage::Voice,
+        scene: None,
+        engine: None,
+        harness: None,
+    },
+    SettingsSearchEntry {
+        title: "Библиотека танцев",
+        section: "Танцы",
+        keywords: "dances library motion music choreography vmd танцы библиотека музыка хореография",
+        page: SettingsPage::Dances,
+        scene: None,
+        engine: None,
+        harness: None,
+    },
+];
+
 enum AvatarSelection {
     Package(PathBuf),
     File(PathBuf),
     Outfit,
-    Mannequin,
     Previous,
 }
 
@@ -586,6 +770,7 @@ struct App {
     cached_characters: Option<Vec<(String, Option<AvatarSelection>, Option<PathBuf>)>>,
     settings: bool,
     settings_page: SettingsPage,
+    settings_search: String,
     scene_tab: SceneSubtab,
     engine_tab: EngineSubtab,
     harness_tab: HarnessSubtab,
@@ -617,6 +802,7 @@ struct App {
     lighting: crate::profile::LightingSettings,
     behavior: BehaviorSettings,
     theme_preset: crate::profile::ThemePreset,
+    ui_language: crate::profile::UiLanguage,
     last_system_theme: Option<egui::Theme>,
     notice: String,
     last: Instant,
@@ -662,7 +848,7 @@ impl Default for App {
             clip_started: 0,
             avatar_files: Default::default(),
             last_package: None,
-            loaded_path: "Встроенный манекен".into(),
+            loaded_path: String::new(),
             dance_path: String::new(),
             dance_catalog_path: None,
             zoom: 1.,
@@ -716,6 +902,7 @@ impl Default for App {
             cached_characters: None,
             settings: false,
             settings_page: SettingsPage::Scene,
+            settings_search: String::new(),
             scene_tab: SceneSubtab::default(),
             engine_tab: EngineSubtab::default(),
             harness_tab: HarnessSubtab::default(),
@@ -747,6 +934,7 @@ impl Default for App {
             lighting: crate::profile::LightingSettings::default(),
             behavior: BehaviorSettings::default(),
             theme_preset: crate::profile::ThemePreset::default(),
+            ui_language: crate::profile::UiLanguage::default(),
             last_system_theme: None,
             notice: String::new(),
             last: Instant::now(),
@@ -972,6 +1160,8 @@ impl App {
         self.frame.set_physics(self.physics);
         self.behavior = p.behavior;
         self.theme_preset = p.theme;
+        self.ui_language = p.language;
+        i18n::set_language(self.ui_language);
         self.last_system_theme = ctx.system_theme();
         theme::apply(ctx, self.theme_preset);
         #[cfg(feature = "desktop")]
@@ -1159,7 +1349,7 @@ impl App {
     fn load_asset_if(&mut self,ctx:&egui::Context,path:Option<&Path>,force:bool,live:&dyn Fn()->bool)->Result<(),String>{
         let label = path
             .map(|p| p.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "Встроенный манекен".into());
+            .unwrap_or_default();
         if !force && label == self.loaded_path {
             return if live(){Ok(())}else{Err("Ход завершён".into())};
         }
@@ -1265,7 +1455,6 @@ impl App {
                 }
                 (Some(path), true)
             }
-            AvatarSelection::Mannequin => (None, true),
             AvatarSelection::Outfit => (None, false),
         };
         let (mut profile, mut state) = self.saved.stage_avatar(&self.state, None)?;
@@ -1405,9 +1594,6 @@ impl App {
                 }
             }
         }
-        if out.is_empty() {
-            out.push(("Встроенный манекен".into(), Some(AvatarSelection::Mannequin), None));
-        }
         out.push(("+ Добавить персонажа…".into(), None, None));
         out
     }
@@ -1451,6 +1637,7 @@ impl App {
         current.cloth_physics = self.physics.any();
         current.behavior = self.behavior;
         current.theme = self.theme_preset;
+        current.language = self.ui_language;
         current.dance_catalog.clone_from(&self.dance_catalog_path);
         #[cfg(feature = "desktop")]
         {
@@ -2591,7 +2778,7 @@ impl App {
                                                 if !cfg!(target_os = "android") {
                                                     theme::rule(ui);
                                                     ui.horizontal(|ui| {
-                                                        ui.label(egui::RichText::new("Посадка на окна и хотбар").color(theme::muted()));
+                                                        ui.label(egui::RichText::new(i18n::tr("Посадка на окна и хотбар")).color(theme::muted()));
                                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                                             theme::wip_badge(ui, "В РАЗРАБОТКЕ");
                                                         });
@@ -2683,7 +2870,7 @@ impl App {
                                                                 this.bg_picker = Some(backdrop::pick_image_async(ctx.clone()));
                                                             }
                                                             ui.horizontal(|ui| {
-                                                                ui.label(egui::RichText::new("Цвет фона").size(12.5).color(theme::muted()));
+                                                                ui.label(egui::RichText::new(i18n::tr("Цвет фона")).size(12.5).color(theme::muted()));
                                                                 ui.color_edit_button_srgb(&mut this.frame_settings.background_color);
                                                                 if this.frame_settings.background_image.is_some()
                                                                     && theme::quiet(ui, "Убрать фон").clicked()
@@ -3297,22 +3484,24 @@ impl App {
                                             this.state.wardrobe.name.clone()
                                         } else {
                                             active.and_then(Path::file_stem)
-                                                .map_or_else(|| "Встроенный манекен".into(), |stem| stem.to_string_lossy().into_owned())
+                                                .map_or_else(|| i18n::tr("Модель не загружена").into_owned(), |stem| stem.to_string_lossy().into_owned())
                                         };
                                         let kind_tag = if this.saved.avatar_package.is_some() {
                                             "Пакет персонажа"
                                         } else if active.is_some() {
                                             "Отдельная 3D-модель"
                                         } else {
-                                            "Встроенный манекен"
+                                            "Первый запуск"
                                         };
                                         ui.horizontal(|ui| {
                                             ui.label(egui::RichText::new(name).size(15.).strong().color(theme::text()));
                                             ui.add_space(6.);
-                                            ui.label(egui::RichText::new(kind_tag).size(11.5).color(theme::subtle()));
+                                            ui.label(egui::RichText::new(i18n::tr(kind_tag)).size(11.5).color(theme::subtle()));
                                         });
                                         if !this.loaded_path.is_empty() {
                                             theme::caption(ui, &this.loaded_path);
+                                        } else {
+                                            theme::note(ui, "Загрузите свою первую 3D-модель (VRM / GLB / FBX / .blend) или пакет персонажа.");
                                         }
                                     });
 
@@ -3376,14 +3565,11 @@ impl App {
                                             ui,
                                             "Поддерживаются пакеты OpenANImates (.zip / папка), одиночные файлы VRM / GLB и автоконвертация .blend / .vrm / .fbx / .glb в OpenANI-1.",
                                         );
-                                        theme::rule(ui);
-                                        theme::caption(ui, "Режим по умолчанию (без внешнего пакета)");
-                                        let plain = this.saved.avatar_package.is_none() && this.saved.launch_avatar.is_none();
-                                        if theme::choice(ui, "Модель по текущему наряду", plain && !this.saved.manual_override).clicked() {
-                                            *avatar_choice = Some(AvatarSelection::Outfit);
-                                        }
-                                        if theme::choice(ui, "Встроенный манекен", plain && this.saved.manual_override && this.saved.manual_asset.is_none()).clicked() {
-                                            *avatar_choice = Some(AvatarSelection::Mannequin);
+                                        if this.saved.avatar_package.is_none() && this.saved.launch_avatar.is_none() && this.saved.manual_override {
+                                            theme::rule(ui);
+                                            if theme::choice(ui, "Модель по текущему наряду", false).clicked() {
+                                                *avatar_choice = Some(AvatarSelection::Outfit);
+                                            }
                                         }
                                     });
 
@@ -3693,7 +3879,7 @@ impl App {
                                             theme::card(ui, |ui| {
                                                 let model_name = this.state.wardrobe.name.as_str();
                                                 theme::value_row(ui, "Моделька, наряд и касания (avatar-state)", |ui| {
-                                                    ui.label(egui::RichText::new("Включён").strong().color(theme::accent()));
+                                                    ui.label(egui::RichText::new(i18n::tr("Включён")).strong().color(theme::accent()));
                                                 });
                                                 theme::note(
                                                     ui,
@@ -3764,7 +3950,7 @@ impl App {
                                                 } else if !dsh_stock {
                                                     theme::rule(ui);
                                                     theme::value_row(ui, "Агентские плагины DSH", |ui| {
-                                                        ui.label(egui::RichText::new("Управляется вашим профилем DSH").strong().color(theme::accent()));
+                                                        ui.label(egui::RichText::new(i18n::tr("Управляется вашим профилем DSH")).strong().color(theme::accent()));
                                                     });
                                                     theme::note(ui, "Подключён свой профиль DSH: активные плагины определяются самим DSH и не переопределяются списком OpenANImates.");
                                                 } else {
@@ -3801,7 +3987,7 @@ impl App {
                                                     theme::note(ui, "Харнесс DSH не выбран — инструменты кода и терминала сейчас не используются.");
                                                 } else if !dsh_stock {
                                                     theme::value_row(ui, "Инструменты кода", |ui| {
-                                                        ui.label(egui::RichText::new("Управляется профилем DSH").strong().color(theme::accent()));
+                                                        ui.label(egui::RichText::new(i18n::tr("Управляется профилем DSH")).strong().color(theme::accent()));
                                                     });
                                                     theme::note(ui, "В своём профиле DSH набор инструментов файловой системы и терминала задаётся самим профилем.");
                                                 } else {
@@ -3831,7 +4017,7 @@ impl App {
                                                 let agent_mem = this.chat.memory.enabled && this.chat.memory.desktop;
                                                 let comp_mem = this.chat.memory.companion_enabled && this.chat.memory.desktop;
                                                 theme::value_row(ui, "avatar-state (моделька, наряд, касания)", |ui| {
-                                                    ui.label(egui::RichText::new("Включён").strong().color(theme::accent()));
+                                                    ui.label(egui::RichText::new(i18n::tr("Включён")).strong().color(theme::accent()));
                                                 });
                                                 #[cfg(target_os = "linux")]
                                                 {
@@ -3961,8 +4147,15 @@ impl App {
                         });
                 };
 
+                let search_words: Vec<String> = self
+                    .settings_search
+                    .split_whitespace()
+                    .map(|w| w.to_lowercase())
+                    .collect();
+                let searching = !search_words.is_empty();
+                let mut picked_entry: Option<&SettingsSearchEntry> = None;
                 if wide {
-                    let sidebar_w = 204.;
+                    let sidebar_w = 212.;
                     let content_w = (inner_w - sidebar_w - 1.).max(280.);
                     ui.horizontal_top(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.;
@@ -3976,16 +4169,89 @@ impl App {
                                     ui.add_space(8.);
                                     ui.label(egui::RichText::new("OpenANImates").size(15.).strong().color(theme::text()));
                                 });
-                                ui.add_space(10.);
-                                theme::rule(ui);
                                 ui.add_space(6.);
-                                for (page, icon, label) in tabs {
-                                    if theme::sidebar_tab(ui, icon, label, active_tab == page).clicked() {
-                                        self.settings_page = page;
-                                    }
+                                let search_resp = theme::search_field(ui, &mut self.settings_search, "Поиск настроек…");
+                                ui.add_space(4.);
+                                theme::rule(ui);
+                                ui.add_space(4.);
+
+                                let list_h = (inner_h - 166.).max(140.);
+                                egui::ScrollArea::vertical()
+                                    .id_salt("settings_sidebar_scroll")
+                                    .max_height(list_h)
+                                    .auto_shrink([false, false])
+                                    .show(ui, |ui| {
+                                        ui.spacing_mut().item_spacing.y = 4.;
+                                        if searching {
+                                            let matches: Vec<&SettingsSearchEntry> = SETTINGS_SEARCH
+                                                .iter()
+                                                .filter(|e| e.matches(&search_words))
+                                                .collect();
+                                            if search_resp.lost_focus()
+                                                && ui.input(|i| i.key_pressed(Key::Enter))
+                                            {
+                                                if let Some(first) = matches.first() {
+                                                    picked_entry = Some(first);
+                                                }
+                                            }
+                                            if matches.is_empty() {
+                                                ui.add_space(8.);
+                                                ui.horizontal(|ui| {
+                                                    ui.add_space(8.);
+                                                    ui.label(
+                                                        egui::RichText::new(i18n::tr("Ничего не найдено"))
+                                                            .size(12.)
+                                                            .color(theme::muted()),
+                                                    );
+                                                });
+                                            } else {
+                                                for entry in matches {
+                                                    let is_active = self.settings_page == entry.page
+                                                        && entry.scene.is_none_or(|s| self.scene_tab == s)
+                                                        && entry.engine.is_none_or(|e| self.engine_tab == e)
+                                                        && entry.harness.is_none_or(|h| self.harness_tab == h);
+                                                    if theme::search_result_row(
+                                                        ui,
+                                                        entry.title,
+                                                        entry.section,
+                                                        is_active,
+                                                    )
+                                                    .clicked()
+                                                    {
+                                                        picked_entry = Some(entry);
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            for (page, icon, label) in tabs {
+                                                if theme::sidebar_tab(ui, icon, label, active_tab == page).clicked() {
+                                                    self.settings_page = page;
+                                                }
+                                            }
+                                        }
+                                    });
+
+                                ui.add_space(4.);
+                                theme::rule(ui);
+                                ui.add_space(4.);
+                                if theme::language_switcher(ui, &mut self.ui_language) {
+                                    i18n::set_language(self.ui_language);
+                                    ctx.request_repaint();
                                 }
                             });
                         }).response;
+                        if let Some(entry) = picked_entry.take() {
+                            self.settings_page = entry.page;
+                            if let Some(sub) = entry.scene {
+                                self.scene_tab = sub;
+                            }
+                            if let Some(sub) = entry.engine {
+                                self.engine_tab = sub;
+                            }
+                            if let Some(sub) = entry.harness {
+                                self.harness_tab = sub;
+                            }
+                        }
                         let div_x = side_resp.rect.right();
                         ui.painter().vline(
                             div_x,
@@ -4007,13 +4273,60 @@ impl App {
                         .inner_margin(egui::Margin::symmetric(14, 12))
                         .show(ui, |ui| {
                             ui.vertical(|ui| {
-                                ui.horizontal_wrapped(|ui| {
-                                    for (page, _, label) in tabs {
-                                        if ui.selectable_label(active_tab == page, label).clicked() {
-                                            self.settings_page = page;
+                                if theme::language_switcher(ui, &mut self.ui_language) {
+                                    i18n::set_language(self.ui_language);
+                                    ctx.request_repaint();
+                                }
+                                ui.add_space(4.);
+                                let search_resp = theme::search_field(ui, &mut self.settings_search, "Поиск настроек…");
+                                ui.add_space(4.);
+                                if searching {
+                                    let matches: Vec<&SettingsSearchEntry> = SETTINGS_SEARCH
+                                        .iter()
+                                        .filter(|e| e.matches(&search_words))
+                                        .collect();
+                                    if search_resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                                        if let Some(first) = matches.first() {
+                                            picked_entry = Some(first);
                                         }
                                     }
-                                });
+                                    ui.horizontal_wrapped(|ui| {
+                                        if matches.is_empty() {
+                                            ui.label(
+                                                egui::RichText::new(i18n::tr("Ничего не найдено"))
+                                                    .size(12.)
+                                                    .color(theme::muted()),
+                                            );
+                                        } else {
+                                            for entry in matches {
+                                                let label = i18n::tr(entry.title);
+                                                if ui.selectable_label(self.settings_page == entry.page, label.as_ref()).clicked() {
+                                                    picked_entry = Some(entry);
+                                                }
+                                            }
+                                        }
+                                    });
+                                } else {
+                                    ui.horizontal_wrapped(|ui| {
+                                        for (page, _, label) in tabs {
+                                            if ui.selectable_label(active_tab == page, i18n::tr(label).as_ref()).clicked() {
+                                                self.settings_page = page;
+                                            }
+                                        }
+                                    });
+                                }
+                                if let Some(entry) = picked_entry.take() {
+                                    self.settings_page = entry.page;
+                                    if let Some(sub) = entry.scene {
+                                        self.scene_tab = sub;
+                                    }
+                                    if let Some(sub) = entry.engine {
+                                        self.engine_tab = sub;
+                                    }
+                                    if let Some(sub) = entry.harness {
+                                        self.harness_tab = sub;
+                                    }
+                                }
                                 ui.add_space(6.);
                                 render_content(self, ui, &mut avatar_choice, &mut close);
                             });
@@ -4028,7 +4341,11 @@ impl App {
         }
         let outside_click = now - opened > 0.15
             && ctx.input(|i| i.pointer.primary_pressed() && i.pointer.interact_pos().is_some_and(|p| !shown.response.rect.contains(p)));
-        if close || outside_click {
+        if self.mesh.is_none() {
+            if close {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        } else if close || outside_click {
             self.settings = false;
         }
         if self.settings {
@@ -4167,7 +4484,7 @@ impl App {
                                     ui.add_space(6.);
                                     let (dot, _) = ui.allocate_exact_size(egui::vec2(8., 8.), egui::Sense::hover());
                                     ui.painter().circle_filled(dot.center(), 4., theme::accent());
-                                    ui.label(egui::RichText::new("Слушаю…").color(theme::text()));
+                                    ui.label(egui::RichText::new(i18n::tr("Слушаю…")).color(theme::text()));
                                 });
                             });
                         } else {
@@ -4182,7 +4499,7 @@ impl App {
                                 ui.horizontal_centered(|ui| {
                                     ui.add_space(6.);
                                     ui.add(egui::TextEdit::singleline(&mut self.draft).id(draft_id).frame(false)
-                                        .hint_text(egui::RichText::new("Сообщение…").color(theme::muted()))
+                                        .hint_text(egui::RichText::new(i18n::tr("Сообщение…")).color(theme::muted()))
                                         .text_color(theme::text())
                                         .desired_width(f32::INFINITY));
                                 });
@@ -4419,7 +4736,7 @@ impl eframe::App for App {
                 if show_button {
                     let button = ui
                     .push_id("stage", |ui| {
-                        ui.put(menu_rect, egui::Button::new("≡  Меню"))
+                        ui.put(menu_rect, egui::Button::new(i18n::tr("≡  Меню")))
                     })
                     .inner;
                 self.menu_button = Some(button.id);
@@ -4487,7 +4804,7 @@ impl eframe::App for App {
                     );
                     self.ui_rects.push(mic_rect);
                     if ui
-                        .put(mic_rect, egui::Button::new("Выключить микрофон"))
+                        .put(mic_rect, egui::Button::new(i18n::tr("Выключить микрофон")))
                         .clicked()
                     {
                         self.speech.hands_free = false;
@@ -4689,8 +5006,6 @@ impl eframe::App for App {
                         self.releasing = None;
                     } else {
                         let rest = match &self.mesh {
-                            None => Model::mannequin_motion(&self.state, None, sample.as_ref())
-                                .anchor(target),
                             Some(Resource::Animated(r)) => {
                                 r.rest_anchor(clip, &self.state, sample.as_ref(), target)
                             }
@@ -4831,18 +5146,7 @@ impl eframe::App for App {
                     let anchor = foot_grip.map(|grip| grip.start)
                         .or_else(|| hit.flatten().and_then(|t| frame.model.anchor(t)));
                     (hit, anchor, nylon_hit, foot_grip)
-                } else {
-                    let built;
-                    let model = if let Some(Resource::Static(m)) = &self.mesh {
-                        m
-                    } else {
-                        built = if sample.is_none() && speech != SpeechPose::default() {
-                            Model::speaking(&self.state, reach, speech)
-                        } else {
-                            Model::mannequin_motion(&self.state, reach, sample.as_ref())
-                        };
-                        &built
-                    };
+                } else if let Some(Resource::Static(model)) = &self.mesh {
                     ui.painter().add(egui::Shape::mesh(view.shadow_mesh(model)));
                     let faces = view.project(model);
                     let hit = view.paint(ui.painter(), model, &faces, press.or(pointer));
@@ -4861,6 +5165,12 @@ impl eframe::App for App {
                         );
                     }
                     (hit, hit.flatten().and_then(|t| model.anchor(t)), None, None)
+                } else {
+                    if !self.settings {
+                        self.settings = true;
+                        self.settings_page = SettingsPage::Avatar;
+                    }
+                    (None, None, None, None)
                 };
                 self.state.nylon_torn = self.nylon.damaged();
                 if self.breast_grab.is_some() {
@@ -5451,6 +5761,7 @@ pub fn launch(options: eframe::NativeOptions) -> eframe::Result {
                 app.shoji = shoji::Bridge::start(&cc.egui_ctx);
             }
             theme::apply(&cc.egui_ctx, app.theme_preset);
+            i18n::set_language(app.ui_language);
             if !cfg!(target_os="android"){
                 if let Some(gl)=&cc.gl{
                     match unsafe{surface_gl::Renderer::new(gl)}{
@@ -5466,6 +5777,10 @@ pub fn launch(options: eframe::NativeOptions) -> eframe::Result {
                 .install_wardrobe(crate::wardrobe::Wardrobe::preset(false), false);
             if let Err(e) = app.restore(&cc.egui_ctx, path) {
                 app.notice = e;
+            }
+            if app.mesh.is_none() {
+                app.settings = true;
+                app.settings_page = SettingsPage::Avatar;
             }
             #[cfg(feature = "desktop")]
             if let Err(e) = app.input_native.open(cc) {

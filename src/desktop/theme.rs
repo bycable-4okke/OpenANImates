@@ -3,6 +3,7 @@
 //! and light (Paper, Sand) palettes with 60/30/10 neutral hierarchy, crisp 1px
 //! hairlines, restrained single-accent discipline, and smooth cubic-bezier motion.
 use super::icons::Icon;
+use super::i18n::tr;
 use crate::profile::ThemePreset;
 use eframe::egui::{self, Color32, CornerRadius, Rect, Sense, Stroke};
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -391,7 +392,7 @@ pub(super) fn card_title_action(ui: &mut egui::Ui, title: &str, action: Option<&
     ui.horizontal(|ui| {
         ui.set_min_height(22.);
         ui.add_space(2.);
-        ui.label(egui::RichText::new(title).size(13.5).strong().color(palette().text));
+        ui.label(egui::RichText::new(tr(title)).size(13.5).strong().color(palette().text));
         if let Some(label) = action {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 clicked = press(ui, label, 12., 22., false).clicked();
@@ -443,7 +444,7 @@ pub(super) fn two_col<R1, R2>(
 pub(super) fn wip_badge(ui: &mut egui::Ui, text: &str) {
     let p = palette();
     let galley = ui.painter().layout_no_wrap(
-        text.to_owned(),
+        tr(text).into_owned(),
         egui::FontId::proportional(10.5),
         p.accent,
     );
@@ -507,7 +508,7 @@ pub(super) fn subtabs<T: Copy + PartialEq>(
                 }
                 let ink = if active { p.text } else { p.muted.lerp_to_gamma(p.text, lit * 0.75) };
                 let galley = ui.painter().layout_no_wrap(
-                    label.to_owned(),
+                    tr(label).into_owned(),
                     egui::FontId::proportional(12.8),
                     ink,
                 );
@@ -577,7 +578,7 @@ pub(super) fn segmented_modes<T: Copy + PartialEq>(
                 let sense = if can_click { Sense::click() } else { Sense::hover() };
                 let mut resp = ui.interact(rect, bar_id.with(i), sense);
                 if !hint.is_empty() && !opt_enabled {
-                    resp = resp.on_hover_text(hint);
+                    resp = resp.on_hover_text(tr(hint));
                 }
                 let active = i == active_idx;
                 let lit = ease(ui.ctx().animate_bool_with_time(
@@ -596,7 +597,7 @@ pub(super) fn segmented_modes<T: Copy + PartialEq>(
                     p.muted.lerp_to_gamma(p.text, lit * 0.8)
                 };
                 let galley = ui.painter().layout_no_wrap(
-                    label.to_owned(),
+                    tr(label).into_owned(),
                     egui::FontId::proportional(12.5),
                     ink,
                 );
@@ -639,9 +640,10 @@ pub(super) fn composer_pill(listening: bool, focused: bool) -> egui::Frame {
 /// Minimalist navigation tab in the Settings sidebar (CanvasTTY + SL UI rhythm).
 pub(super) fn sidebar_tab(ui: &mut egui::Ui, icon: Icon, label: &str, active: bool) -> egui::Response {
     let p = palette();
+    let label_tr = tr(label);
     let size = egui::vec2(ui.available_width(), 40.);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label_tr.as_ref()));
     let lit = ease(ui.ctx().animate_bool_with_time(
         response.id.with("lit"),
         active || response.hovered() || response.has_focus(),
@@ -669,10 +671,165 @@ pub(super) fn sidebar_tab(ui: &mut egui::Ui, icon: Icon, label: &str, active: bo
         let text_ink = if active { p.text } else { p.muted.lerp_to_gamma(p.text, lit * 0.85) };
         let slot = Rect::from_center_size(badge.center(), egui::vec2(14.5, 14.5));
         icon.paint(painter, slot, icon_ink, 0);
-        let galley = painter.layout_no_wrap(label.to_owned(), egui::FontId::proportional(13.), text_ink);
+        let galley = painter.layout_no_wrap(label_tr.into_owned(), egui::FontId::proportional(13.), text_ink);
         painter.galley(egui::pos2(rect.left() + 41., rect.center().y - galley.size().y * 0.5), galley, text_ink);
     }
     response
+}
+
+/// Compact sidebar search input (CanvasTTY style) with an inline clear button.
+pub(super) fn search_field(ui: &mut egui::Ui, query: &mut String, hint: &str) -> egui::Response {
+    let p = palette();
+    let hint_tr = tr(hint);
+    let mut clear_clicked = false;
+    let resp = ui
+        .scope(|ui| {
+            let visuals = ui.visuals_mut();
+            visuals.extreme_bg_color = p.field;
+            visuals.widgets.inactive.bg_stroke = Stroke::new(1_f32, p.hairline);
+            visuals.widgets.hovered.bg_stroke = Stroke::new(1_f32, p.border_hover);
+            visuals.selection.stroke = Stroke::new(1.3_f32, p.accent.gamma_multiply(0.85));
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.;
+                let clear_w = if query.is_empty() { 0. } else { 24. };
+                let edit_w = (ui.available_width() - clear_w).max(80.);
+                let r = ui.add(
+                    egui::TextEdit::singleline(query)
+                        .desired_width(edit_w)
+                        .hint_text(egui::RichText::new(hint_tr.as_ref()).size(12.).color(p.subtle))
+                        .font(egui::FontId::proportional(12.5))
+                        .margin(egui::Margin::symmetric(9, 6))
+                        .text_color(p.text),
+                );
+                if !query.is_empty() {
+                    let btn = ui.add_sized(
+                        egui::vec2(20., 26.),
+                        egui::Button::new(egui::RichText::new("×").size(14.).color(p.muted))
+                            .fill(Color32::TRANSPARENT)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(6),
+                    );
+                    if btn.on_hover_text(tr("Очистить поиск").as_ref()).clicked() {
+                        clear_clicked = true;
+                    }
+                }
+                r
+            })
+            .inner
+        })
+        .inner;
+    if clear_clicked {
+        query.clear();
+    }
+    resp
+}
+
+/// Two-line search match row in the Settings sidebar (setting title + section breadcrumb).
+pub(super) fn search_result_row(
+    ui: &mut egui::Ui,
+    title: &str,
+    section: &str,
+    active: bool,
+) -> egui::Response {
+    let p = palette();
+    let title_tr = tr(title);
+    let section_tr = tr(section);
+    let size = egui::vec2(ui.available_width(), 42.);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), title_tr.as_ref())
+    });
+    let lit = ease(ui.ctx().animate_bool_with_time(
+        response.id.with("s_lit"),
+        active || response.hovered() || response.has_focus(),
+        0.14,
+    ));
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        let fill = if active {
+            p.surface
+        } else {
+            glow(lit * 0.65)
+        };
+        painter.rect_filled(rect, CornerRadius::same(8), fill);
+        let max_w = (rect.width() - 16.).max(40.);
+        let title_ink = if active {
+            p.text
+        } else {
+            p.muted.lerp_to_gamma(p.text, 0.55 + lit * 0.45)
+        };
+        let title_galley = painter.layout(
+            title_tr.into_owned(),
+            egui::FontId::proportional(12.5),
+            title_ink,
+            max_w,
+        );
+        let sec_galley = painter.layout(
+            section_tr.into_owned(),
+            egui::FontId::proportional(10.5),
+            p.subtle,
+            max_w,
+        );
+        painter.galley(egui::pos2(rect.left() + 8., rect.top() + 5.), title_galley, title_ink);
+        painter.galley(egui::pos2(rect.left() + 8., rect.top() + 23.), sec_galley, p.subtle);
+    }
+    response
+}
+
+/// Dedicated compact EN / RU language switcher pinned in the Settings sidebar.
+pub(super) fn language_switcher(ui: &mut egui::Ui, lang: &mut crate::profile::UiLanguage) -> bool {
+    let p = palette();
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.;
+        ui.add_space(4.);
+        ui.label(egui::RichText::new(tr("Язык")).size(12.).color(p.muted));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 4.;
+            for (code, value) in [
+                ("RU", crate::profile::UiLanguage::Ru),
+                ("EN", crate::profile::UiLanguage::En),
+            ] {
+                let selected = *lang == value;
+                let (rect, resp) = ui.allocate_exact_size(egui::vec2(34., 24.), Sense::click());
+                if ui.is_rect_visible(rect) {
+                    let painter = ui.painter();
+                    let fill = if selected {
+                        p.accent
+                    } else if resp.hovered() {
+                        p.raised
+                    } else {
+                        p.field
+                    };
+                    let stroke = if selected {
+                        Stroke::NONE
+                    } else {
+                        Stroke::new(1_f32, p.hairline)
+                    };
+                    painter.rect(rect, CornerRadius::same(6), fill, stroke, StrokeKind::Inside);
+                    let ink = if selected { p.on_primary } else { p.muted };
+                    let galley = painter.layout_no_wrap(
+                        code.to_string(),
+                        egui::FontId::proportional(11.5),
+                        ink,
+                    );
+                    painter.galley(
+                        egui::pos2(
+                            rect.center().x - galley.size().x * 0.5,
+                            rect.center().y - galley.size().y * 0.5,
+                        ),
+                        galley,
+                        ink,
+                    );
+                }
+                if resp.clicked() && !selected {
+                    *lang = value;
+                    changed = true;
+                }
+            }
+        });
+    });
+    changed
 }
 
 /// Compact 2x3 theme preset selector with live 3-swatch preview cards.
@@ -698,8 +855,9 @@ pub(super) fn theme_picker(ui: &mut egui::Ui, current: &mut ThemePreset) -> bool
             ui.spacing_mut().item_spacing.x = gap;
             for &(preset, name) in row {
                 let selected = *current == preset;
+                let name_tr = tr(name);
                 let (rect, response) = ui.allocate_exact_size(egui::vec2(card_w, card_h), Sense::click());
-                response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
+                response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name_tr.as_ref()));
                 let lit = ease(ui.ctx().animate_bool_with_time(
                     response.id.with("lit"),
                     selected || response.hovered() || response.has_focus(),
@@ -748,7 +906,7 @@ pub(super) fn theme_picker(ui: &mut egui::Ui, current: &mut ThemePreset) -> bool
                         ic.paint(painter, r, p.subtle, 0);
                     }
 
-                    let title_g = painter.layout_no_wrap(name.to_owned(), egui::FontId::proportional(12.5), p.text);
+                    let title_g = painter.layout_no_wrap(name_tr.into_owned(), egui::FontId::proportional(12.5), p.text);
                     painter.galley(egui::pos2(box_rect.left() + 10., box_rect.bottom() - 21.), title_g, p.text);
                 }
             }
@@ -767,14 +925,14 @@ pub(super) fn icon_button(ui: &mut egui::Ui, icon: Icon, hint: &str) -> egui::Re
         ui.painter().rect_filled(rect.shrink(pressed), 15., glow(lit * 1.35));
         icon.paint(ui.painter(), Rect::from_center_size(rect.center(), egui::vec2(16., 16.)), p.muted.lerp_to_gamma(p.text, lit), 0);
     }
-    response.on_hover_text(hint)
+    response.on_hover_text(tr(hint))
 }
 
 /// A title row with the close action in it. Returns whether closing was asked for.
 pub(super) fn header(ui: &mut egui::Ui, title: &str) -> bool {
     let mut close = false;
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(title).size(18.5).strong().color(palette().text));
+        ui.label(egui::RichText::new(tr(title)).size(18.5).strong().color(palette().text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             close = icon_button(ui, Icon::Close, "Закрыть · Esc").clicked();
         });
@@ -794,7 +952,7 @@ pub(super) fn section(ui: &mut egui::Ui, title: &str) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 16.), Sense::hover());
     if ui.is_rect_visible(rect) {
         let end = ui.painter().text(rect.left_center(), egui::Align2::LEFT_CENTER,
-            title.to_uppercase(), egui::FontId::proportional(10.5), palette().subtle);
+            tr(title).to_uppercase(), egui::FontId::proportional(10.5), palette().subtle);
         if end.right() + 10. < rect.right() {
             ui.painter().hline(end.right() + 10.0..=rect.right(), rect.center().y, Stroke::new(1_f32, hairline()));
         }
@@ -811,7 +969,7 @@ pub(super) fn note(ui: &mut egui::Ui, text: &str) {
         .inner_margin(egui::Margin { left: 12, right: 12, top: 8, bottom: 8 })
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(egui::RichText::new(text).size(12.).color(p.muted));
+            ui.label(egui::RichText::new(tr(text)).size(12.).color(p.muted));
         })
         .response;
     let bar = Rect::from_min_max(
@@ -831,7 +989,7 @@ pub(super) fn alert(ui: &mut egui::Ui, text: &str) {
         .inner_margin(egui::Margin::symmetric(12, 8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(egui::RichText::new(text).color(alert_col));
+            ui.label(egui::RichText::new(tr(text)).color(alert_col));
         });
 }
 
@@ -877,7 +1035,7 @@ pub(super) fn multiline(ui: &mut egui::Ui, text: &mut String, hint: &str, rows: 
             egui::TextEdit::multiline(text)
                 .desired_width(f32::INFINITY)
                 .desired_rows(rows)
-                .hint_text(egui::RichText::new(hint).color(p.subtle))
+                .hint_text(egui::RichText::new(tr(hint)).color(p.subtle))
                 .margin(egui::Margin::symmetric(12, 10))
                 .text_color(p.text),
         )
@@ -898,17 +1056,18 @@ pub(super) fn removable(ui: &mut egui::Ui, hint: &str, entry: impl FnOnce(&mut e
 /// A label on the left with its control aligned to the right.
 pub(super) fn value_row(ui: &mut egui::Ui, label: &str, control: impl FnOnce(&mut egui::Ui)) {
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(label).color(palette().text));
+        ui.label(egui::RichText::new(tr(label)).color(palette().text));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), control);
     });
 }
 
 fn press(ui: &mut egui::Ui, text: &str, size: f32, height: f32, filled: bool) -> egui::Response {
     let p = palette();
-    let galley = ui.painter().layout_no_wrap(text.to_owned(), egui::FontId::proportional(size), p.text);
+    let text_tr = tr(text);
+    let galley = ui.painter().layout_no_wrap(text_tr.as_ref().to_owned(), egui::FontId::proportional(size), p.text);
     let pad = if filled { 15. } else { 10. };
     let (rect, response) = ui.allocate_exact_size(egui::vec2(galley.size().x + 2. * pad, height), Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), text));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), text_tr.as_ref()));
     let lit = ease(ui.ctx().animate_bool_with_time(response.id.with("lit"), response.hovered() || response.has_focus(), 0.14));
     if ui.is_rect_visible(rect) {
         let rect = rect.shrink(if response.is_pointer_button_down_on() { 0.8 } else { 0. });
@@ -943,7 +1102,7 @@ pub(super) fn quiet(ui: &mut egui::Ui, text: &str) -> egui::Response {
 /// Attachment chip with dismiss cross.
 pub(super) fn chip(ui: &mut egui::Ui, text: &str, hint: &str) -> egui::Response {
     let p = palette();
-    let galley = ui.painter().layout_no_wrap(text.to_owned(), egui::FontId::proportional(12.), p.text);
+    let galley = ui.painter().layout_no_wrap(tr(text).into_owned(), egui::FontId::proportional(12.), p.text);
     let (rect, response) = ui.allocate_exact_size(egui::vec2(galley.size().x + 38., 26.), Sense::click());
     let lit = ease(ui.ctx().animate_bool_with_time(response.id.with("lit"), response.hovered(), 0.14));
     if ui.is_rect_visible(rect) {
@@ -952,7 +1111,7 @@ pub(super) fn chip(ui: &mut egui::Ui, text: &str, hint: &str) -> egui::Response 
         Icon::Close.paint(ui.painter(), Rect::from_center_size(egui::pos2(rect.right() - 14., rect.center().y), egui::vec2(10., 10.)),
             p.muted.lerp_to_gamma(p.text, lit), 0);
     }
-    response.on_hover_text(hint)
+    response.on_hover_text(tr(hint))
 }
 
 /// Circular high-contrast send button inside the composer pill.
@@ -966,7 +1125,7 @@ pub(super) fn send(ui: &mut egui::Ui, hint: &str) -> egui::Response {
         ui.painter().circle_filled(rect.center(), radius, fill);
         Icon::Send.paint(ui.painter(), Rect::from_center_size(rect.center(), egui::vec2(15., 15.)), p.on_primary, 0);
     }
-    response.on_hover_text(hint)
+    response.on_hover_text(tr(hint))
 }
 
 /// Slider row with accent trailing fill and smooth SL UI handle response.
@@ -985,8 +1144,8 @@ pub(super) fn slider(ui: &mut egui::Ui, label: &str, value: &mut f32, range: std
     let lit = ease(ui.ctx().animate_bool_with_time(response.id.with("lit"), response.hovered() || response.dragged(), 0.14));
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
-        painter.text(rect.left_top() + egui::vec2(2., 2.), egui::Align2::LEFT_TOP, label, egui::FontId::proportional(13.), p.text);
-        painter.text(rect.right_top() + egui::vec2(-2., 2.), egui::Align2::RIGHT_TOP, shown, egui::FontId::proportional(12.), p.muted);
+        painter.text(rect.left_top() + egui::vec2(2., 2.), egui::Align2::LEFT_TOP, tr(label).as_ref(), egui::FontId::proportional(13.), p.text);
+        painter.text(rect.right_top() + egui::vec2(-2., 2.), egui::Align2::RIGHT_TOP, tr(shown).as_ref(), egui::FontId::proportional(12.), p.muted);
         let at = rail.left() + rail.width() * ((*value - low) / (high - low).max(1e-6)).clamp(0., 1.);
         painter.rect_filled(rail, 2.5, p.rail.gamma_multiply(0.65));
         painter.rect_filled(Rect::from_min_max(rail.min, egui::pos2(at, rail.bottom())), 2.5, p.accent);
@@ -1030,13 +1189,13 @@ pub(super) fn fold(ui: &mut egui::Ui, label: &str, contents: impl FnOnce(&mut eg
 
 /// Muted helper caption.
 pub(super) fn caption(ui: &mut egui::Ui, text: &str) {
-    ui.label(egui::RichText::new(text).size(12.).color(palette().muted));
+    ui.label(egui::RichText::new(tr(text)).size(12.).color(palette().muted));
 }
 
 /// Primary pill action button.
 pub(super) fn primary(text: &str) -> egui::Button<'static> {
     let p = palette();
-    egui::Button::new(egui::RichText::new(text.to_owned()).color(p.on_primary).strong())
+    egui::Button::new(egui::RichText::new(tr(text).into_owned()).color(p.on_primary).strong())
         .fill(p.primary_fill)
         .corner_radius(CONTROL_RADIUS)
         .min_size(egui::vec2(0., 34.))
@@ -1046,7 +1205,7 @@ pub(super) fn primary(text: &str) -> egui::Button<'static> {
 pub(super) fn toggle(ui: &mut egui::Ui, on: &mut bool, label: &str) -> egui::Response {
     let p = palette();
     let width = ui.available_width();
-    let galley = ui.painter().layout(label.to_owned(), egui::FontId::proportional(13.5), p.text, (width - 56.).max(20.));
+    let galley = ui.painter().layout(tr(label).into_owned(), egui::FontId::proportional(13.5), p.text, (width - 56.).max(20.));
     let size = egui::vec2(width, 32f32.max(galley.size().y + 8.));
     let (rect, mut response) = ui.allocate_exact_size(size, Sense::click());
     if response.clicked() {
@@ -1087,10 +1246,11 @@ pub(super) fn setting_list(ui: &mut egui::Ui, label: &str, selected: &str, conte
         if ui.is_rect_visible(rect) {
             let painter = ui.painter();
             painter.rect_filled(rect, ROW_RADIUS, glow(lit * 0.85));
-            let left_text = painter.layout_no_wrap(label.to_owned(), egui::FontId::proportional(13.5), p.text);
+            let left_text = painter.layout_no_wrap(tr(label).into_owned(), egui::FontId::proportional(13.5), p.text);
             painter.galley(egui::pos2(rect.left() + 2., rect.center().y - left_text.size().y * 0.5), left_text, p.text);
             let value_col = p.muted.lerp_to_gamma(p.text, lit);
-            let value_text = painter.layout_no_wrap(selected.to_owned(), egui::FontId::proportional(12.5), value_col);
+            let selected_tr = tr(selected);
+            let value_text = painter.layout_no_wrap(selected_tr.as_ref().to_owned(), egui::FontId::proportional(12.5), value_col);
             let pill_w = (value_text.size().x + 34.).min(rect.width() * 0.55);
             let pill = Rect::from_min_size(egui::pos2(rect.right() - pill_w, rect.center().y - 13.), egui::vec2(pill_w, 26.));
             painter.rect(pill, 10., p.raised.lerp_to_gamma(p.hover, lit), Stroke::new(1_f32, p.hairline), egui::StrokeKind::Inside);
@@ -1099,7 +1259,7 @@ pub(super) fn setting_list(ui: &mut egui::Ui, label: &str, selected: &str, conte
             let chev = Rect::from_center_size(egui::pos2(pill.right() - 12., pill.center().y), egui::vec2(12., 12.));
             Icon::Chevron.paint(painter, chev, value_col, if open { 0 } else { 3 });
         }
-        if response.on_hover_text(selected).clicked() {
+        if response.on_hover_text(tr(selected)).clicked() {
             open = !open;
         }
         if open {
@@ -1181,8 +1341,9 @@ pub(super) fn menu_row_toned(
     shown: f32,
 ) -> egui::Response {
     let p = palette();
+    let label_tr = tr(label);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label_tr.as_ref()));
     let hovered = response.hovered() || response.has_focus();
     let lit = ease(ui.ctx().animate_bool_with_time(response.id.with("lit"), selected || hovered, 0.14));
     if ui.is_rect_visible(rect) {
@@ -1226,7 +1387,7 @@ pub(super) fn menu_row_toned(
             left += 26.;
         }
         let right = rect.right() - if mark.is_some() { 28. } else { 10. };
-        let galley = painter.layout(label.to_owned(), egui::FontId::proportional(13.2), ink(text_color), f32::INFINITY);
+        let galley = painter.layout(label_tr.into_owned(), egui::FontId::proportional(13.2), ink(text_color), f32::INFINITY);
         let clip = painter.with_clip_rect(Rect::from_min_max(egui::pos2(left, rect.top()), egui::pos2(right, rect.bottom())));
         clip.galley(egui::pos2(left, rect.center().y - galley.size().y * 0.5), galley, ink(text_color));
         if let Some((mark, turn)) = mark {

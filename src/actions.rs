@@ -159,7 +159,7 @@ impl Companion {
         let mut text=format!("Companion: outfit={}, hair={:?}, pose={:?}, activity={:?}, reaction={:?}. Wardrobe changes in 15s: {}.",
             self.outfit_id(),self.color,self.pose,self.activity,self.reaction,self.wardrobe_changes());
         text.push_str(&format!(
-            " Имя: {}. Наряд: {}. Причёска: {}.",
+            " Name: {}. Outfit: {}. Hairstyle: {}.",
             self.wardrobe.name,
             self.entry(self.outfit).map_or("", |v| &v.name),
             self.hairstyle

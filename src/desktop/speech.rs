@@ -141,7 +141,7 @@ impl Speech {
             }
             Err(e) => {
                 theme::value_row(ui, "STT", |ui| {
-                    ui.label(egui::RichText::new(format!("Не настроено: {e}")).strong().color(egui::Color32::from_rgb(220, 90, 90)));
+                    ui.label(egui::RichText::new(super::i18n::tr(&format!("Не настроено: {e}"))).strong().color(egui::Color32::from_rgb(220, 90, 90)));
                 });
             }
         }
@@ -149,7 +149,7 @@ impl Speech {
         // 2. TTS effective endpoint & synthesis / playback status
         if !self.settings.speak_replies {
             theme::value_row(ui, "TTS и вывод", |ui| {
-                ui.label(egui::RichText::new("Озвучка выключена").color(theme::subtle()));
+                ui.label(egui::RichText::new(super::i18n::tr("Озвучка выключена")).color(theme::subtle()));
             });
         } else {
             match self.settings.resolved_tts() {
@@ -178,7 +178,7 @@ impl Speech {
                 }
                 Err(e) => {
                     theme::value_row(ui, "TTS", |ui| {
-                        ui.label(egui::RichText::new(format!("Не настроено: {e}")).strong().color(egui::Color32::from_rgb(220, 90, 90)));
+                        ui.label(egui::RichText::new(super::i18n::tr(&format!("Не настроено: {e}"))).strong().color(egui::Color32::from_rgb(220, 90, 90)));
                     });
                 }
             }

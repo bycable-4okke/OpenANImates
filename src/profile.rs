@@ -201,6 +201,8 @@ pub struct Profile {
     #[serde(default)]
     pub theme: ThemePreset,
     #[serde(default)]
+    pub language: UiLanguage,
+    #[serde(default)]
     pub body_sliders_by_character: BTreeMap<String, BTreeMap<String, f32>>,
 }
 
@@ -284,6 +286,38 @@ pub enum ThemePreset {
     Nord,
     Paper,
     Sand,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum UiLanguage {
+    En,
+    Ru,
+}
+
+impl UiLanguage {
+    pub fn system_default() -> Self {
+        for var in ["LC_ALL", "LC_MESSAGES", "LANGUAGE", "LANG"] {
+            if let Ok(raw) = std::env::var(var) {
+                let first = raw.split(':').next().unwrap_or("").trim();
+                if first.is_empty() || first.eq_ignore_ascii_case("C") || first.eq_ignore_ascii_case("POSIX") {
+                    continue;
+                }
+                let lower = first.to_ascii_lowercase();
+                if lower == "ru" || lower.starts_with("ru_") || lower.starts_with("ru-") {
+                    return Self::Ru;
+                }
+                return Self::En;
+            }
+        }
+        Self::En
+    }
+}
+
+impl Default for UiLanguage {
+    fn default() -> Self {
+        Self::system_default()
+    }
 }
 
 fn default_one() -> f32 {
@@ -482,6 +516,7 @@ impl Default for Profile {
             physics: PhysicsSettings::default(),
             lighting: LightingSettings::default(),
             theme: ThemePreset::default(),
+            language: UiLanguage::default(),
             body_sliders_by_character: BTreeMap::new(),
         }
     }
