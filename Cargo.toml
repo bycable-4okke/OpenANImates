@@ -1,0 +1,72 @@
+[package]
+name = "openanimates"
+version = "0.0.1-alpha"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/howdeploy/OpenANImates"
+description = "Interactive 3D desktop companion, local motion engine (OpenANI-1), and AI agent harness"
+default-run = "openanimates"
+
+[features]
+default = ["chat"]
+chat = ["dep:reqwest", "dep:tokio", "dep:serde", "dep:serde_json","dep:tempfile","dep:getrandom","dep:dirs","dep:sha2","dep:cap-std","dep:cap-fs-ext","dep:libc","dep:gltf","dep:base64"]
+ui = ["dep:eframe", "dep:glam", "dep:gltf", "dep:base64", "dep:image", "dep:dirs","chat"]
+desktop = ["ui", "eframe/x11", "eframe/wayland", "dep:cpal", "dep:tempfile", "tokio/signal","duplex", "dep:raw-window-handle", "dep:x11rb", "dep:x11-dl", "dep:wayland-client", "dep:winit", "dep:windows-sys", "dep:objc2-app-kit", "packages"]
+duplex = ["chat","dep:sonora","dep:earshot"]
+packages = ["dep:unity-rs-core","dep:zip","dep:serde_json"]
+
+[workspace]
+members = ["android"]
+default-members = ["."]
+resolver = "2"
+
+[[bin]]
+name = "openanimates-desktop"
+path = "src/desktop/main.rs"
+required-features = ["desktop"]
+
+[[bin]]
+name="openanimates-packages"
+path="src/packages.rs"
+required-features=["packages"]
+
+[[bin]]
+name = "openanimates-telegram"
+path = "src/telegram/main.rs"
+required-features = ["desktop"]
+
+[dependencies]
+cap-std={version="4.0.3",optional=true}
+cap-fs-ext={version="4.0.3",optional=true}
+libc={version="0.2",optional=true}
+sha2 = {version="0.10.9",optional=true}
+getrandom = { version = "0.3", optional = true }
+sonora = {version="=0.3.0",default-features=false,optional=true}
+earshot = {version="0.1",optional=true}
+unity-rs-core = {version="0.6.3",optional=true}
+zip = {version="9.4.1",default-features=false,features=["deflate-flate2"],optional=true}
+eframe = { version = "0.31.1", optional = true, default-features = false, features = ["glow", "default_fonts"] }
+glam = { version = "0.25", optional = true }
+gltf = { version = "1.4.1", optional = true, default-features = false, features = ["utils", "names", "extensions", "extras", "KHR_texture_transform","KHR_materials_unlit","KHR_materials_specular"] }
+base64 = { version = "0.22.1", optional = true }
+image = { version = "0.25", optional = true, default-features = false, features = ["png","jpeg"] }
+reqwest = { version = "0.12.28", optional = true, default-features = false, features = ["json", "multipart", "rustls-tls"] }
+tokio = { version = "1", optional = true, features = ["rt", "io-util", "net", "time", "process", "sync", "macros", "signal"] }
+serde = { version = "1", optional = true, features = ["derive", "rc"] }
+serde_json = { version = "1", optional = true }
+cpal = { version = "0.16", optional = true }
+tempfile = { version = "3", optional = true }
+dirs = { version="6", optional=true }
+raw-window-handle = { version="0.6", optional=true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = {version="0.30",default-features=false,features=["x11","wayland"],optional=true}
+x11rb = { version="0.13", features=["shape"], optional=true }
+x11-dl = { version="2", optional=true }
+wayland-client = { version="0.31", features=["system"], optional=true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version="0.61", features=["Win32_UI_WindowsAndMessaging","Win32_Graphics_Gdi","Win32_UI_Input_KeyboardAndMouse"], optional=true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version="0.3", default-features=false, features=["std","NSView","NSWindow"], optional=true }

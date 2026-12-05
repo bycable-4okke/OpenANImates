@@ -1,0 +1,10 @@
+/target/
+/openanimates-telegram-state.json
+/openanimates-telegram-state.json.lock
+/models/openani-1/producer.log
+/models/openani-1/*.safetensors
+/models/openani-1/*.safetensors.part
+/.claude/
+/docs/SKY_*.md
+/tools/**/SKY_*.md
+**/__pycache__/

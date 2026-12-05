@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>org.openanimates.companion</string>
+<key>CFBundleName</key><string>OpenANImates</string>
+<key>NSMicrophoneUsageDescription</key><string>Микрофон записывает речь, пока вы удерживаете кнопку разговора или пока включён выбранный вами режим разговора без кнопки.</string>
+</dict></plist>

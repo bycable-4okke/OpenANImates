@@ -1,0 +1,15 @@
+[package]
+name = "openanimates-android"
+version = "0.0.1-alpha"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/howdeploy/OpenANImates"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+openanimates = { path = "..", default-features = false, features = ["ui"] }
+eframe = { version = "0.31.1", default-features = false, features = ["android-native-activity"] }
+android-activity = { version = "0.6.1", features = ["native-activity"] }
