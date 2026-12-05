@@ -5,7 +5,7 @@
 use super::icons::Icon;
 use super::i18n::tr;
 use crate::profile::ThemePreset;
-use eframe::egui::{self, Color32, CornerRadius, Rect, Sense, Stroke};
+use eframe::egui::{self, Color32, CornerRadius, Rect, Sense, Stroke, StrokeKind};
 use std::sync::atomic::{AtomicU8, Ordering};
 
 #[derive(Clone, Copy)]
