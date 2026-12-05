@@ -5,6 +5,12 @@
 <h3>Open-source 3D AI companion engine inspired by Grok's Ani (2025) — rebuilt with a modern agentic harness</h3>
 
 <p>
+<strong>Read this in other languages</strong><br>
+<a href="README.md">🇺🇸 English</a> ·
+<a href="README.ru.md">🇷🇺 Русский</a>
+</p>
+
+<p>
 <img alt="Rust" src="https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=white">
 <a href="https://huggingface.co/howdeploy/OpenANI-1"><img alt="OpenANI-1 Weights" src="https://img.shields.io/badge/Hugging%20Face-OpenANI--1-FFD21E?style=flat-square&logo=huggingface&logoColor=black"></a>
 <a href="https://github.com/howdeploy/OpenANImates/releases/tag/0.0.1"><img alt="Version" src="https://img.shields.io/badge/release-0.0.1--alpha-22D3EE?style=flat-square"></a>
